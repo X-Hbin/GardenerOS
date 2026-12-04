@@ -11,6 +11,7 @@ mod trap;
 mod batch;
 mod config;
 mod loader;
+mod task;
 
 use core::arch::global_asm;
 
