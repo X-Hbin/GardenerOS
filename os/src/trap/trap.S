@@ -46,7 +46,7 @@ __alltraps:
 
 __restore:
     # restore TrapContext pointer
-    mv sp, a0
+    # mv sp, a0
 
     # restore sstatus and sepc
     ld t0, 32*8(sp)

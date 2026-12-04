@@ -10,7 +10,7 @@ use riscv::register::{
     stval, stvec,
 };
 
-use crate::batch::run_next_app;
+//use crate::batch::run_next_app;
 use crate::syscall::syscall;
 
 pub use context::TrapContext;
@@ -39,12 +39,12 @@ pub fn trap_handler(cx: &mut TrapContext) -> &mut TrapContext {
 
         Trap::Exception(Exception::StoreFault) | Trap::Exception(Exception::StorePageFault) => {
             println!("[kernel] PageFault in application, core dumped.");
-            run_next_app();
+            //run_next_app();
         }
 
         Trap::Exception(Exception::IllegalInstruction) => {
             println!("[kernel] IllegalInstruction in application, core dumped.");
-            run_next_app();
+            //run_next_app();
         }
 
         _ => {

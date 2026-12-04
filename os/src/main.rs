@@ -2,18 +2,17 @@
 #![no_std]
 #![no_main]
 
+use core::arch::global_asm;
+
 #[macro_use]
 mod console;
 mod lang_items;
 mod sbi;
 mod syscall;
 mod trap;
-mod batch;
-mod config;
 mod loader;
+mod config;
 mod task;
-
-use core::arch::global_asm;
 
 global_asm!(include_str!("entry.asm"));
 global_asm!(include_str!("link_app.S"));
@@ -36,12 +35,13 @@ fn clear_bss() {
 pub fn rust_main() -> ! {
     clear_bss();
 
-    println!("[Kernel] Hello, world!");
+    println!("[kernel] Hello, world!");
 
     trap::init();
 
-    batch::init();
+    loader::load_apps();
 
-    batch::run_next_app();
+    task::run_first_task();
+
+    panic!("Unreachable in rust_main!");
 }
-
