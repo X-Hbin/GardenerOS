@@ -9,6 +9,8 @@ mod sbi;
 mod syscall;
 mod trap;
 mod batch;
+mod config;
+mod loader;
 
 use core::arch::global_asm;
 
