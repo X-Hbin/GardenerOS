@@ -19,6 +19,7 @@ impl TrapContext {
 
         // Set previous privilege mode to User mode
         sstatus.set_spp(SPP::User);
+        sstatus.set_spie(true);
 
         let mut cx = Self {
             x: [0; 32],

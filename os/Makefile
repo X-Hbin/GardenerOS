@@ -48,6 +48,7 @@ run: build
 	@qemu-system-riscv64 \
 		-machine virt \
 		-nographic \
+		-icount shift=3,align=off,sleep=on \
 		-bios $(BOOTLOADER) \
 		-device loader,file=$(KERNEL_BIN),addr=$(KERNEL_ENTRY_PA)
 
