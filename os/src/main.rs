@@ -1,4 +1,3 @@
-
 #![no_std]
 #![no_main]
 
@@ -6,14 +5,14 @@ use core::arch::global_asm;
 
 #[macro_use]
 mod console;
+mod config;
 mod lang_items;
+mod loader;
 mod sbi;
 mod syscall;
-mod trap;
-mod loader;
-mod config;
 mod task;
 mod timer;
+mod trap;
 
 global_asm!(include_str!("entry.asm"));
 global_asm!(include_str!("link_app.S"));
@@ -27,9 +26,7 @@ fn clear_bss() {
     let sbss_ptr = sbss as *const () as usize;
     let ebss_ptr = ebss as *const () as usize;
 
-    (sbss_ptr..ebss_ptr).for_each(|a| unsafe {
-        (a as *mut u8).write_volatile(0)
-    });
+    (sbss_ptr..ebss_ptr).for_each(|a| unsafe { (a as *mut u8).write_volatile(0) });
 }
 
 #[unsafe(no_mangle)]
@@ -41,6 +38,12 @@ pub fn rust_main() -> ! {
     trap::init();
 
     loader::load_apps();
+
+    // 开启时钟中断
+    trap::enable_timer_interrupt();
+
+    // 设置第一次时钟中断
+    timer::set_next_trigger();
 
     task::run_first_task();
 
