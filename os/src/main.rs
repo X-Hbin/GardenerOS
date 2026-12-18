@@ -1,5 +1,8 @@
 #![no_std]
 #![no_main]
+#![feature(alloc_error_handler)]
+
+extern crate alloc;
 
 use core::arch::global_asm;
 
@@ -8,6 +11,7 @@ mod console;
 mod config;
 mod lang_items;
 mod loader;
+mod mm;
 mod sbi;
 mod syscall;
 mod task;
@@ -26,12 +30,17 @@ fn clear_bss() {
     let sbss_ptr = sbss as *const () as usize;
     let ebss_ptr = ebss as *const () as usize;
 
-    (sbss_ptr..ebss_ptr).for_each(|a| unsafe { (a as *mut u8).write_volatile(0) });
+    (sbss_ptr..ebss_ptr).for_each(|a| unsafe {
+        (a as *mut u8).write_volatile(0)
+    });
 }
 
 #[unsafe(no_mangle)]
 pub fn rust_main() -> ! {
     clear_bss();
+
+    // 初始化内核堆
+    mm::init();
 
     println!("[kernel] Hello, world!");
 
