@@ -1,39 +1,18 @@
-import os
 
-base_address = 0x80400000
-step = 0x20000
-linker = 'src/linker.ld'
+import subprocess
+from pathlib import Path
 
-app_id = 0
-apps = os.listdir('src/bin')
-apps.sort()
+APP_DIR = Path("src/bin")
+
+apps = sorted(
+    path.stem
+    for path in APP_DIR.glob("*.rs")
+)
 
 for app in apps:
-    app = app[:app.find('.')]
-    lines = []
-    lines_before = []
+    print(f"[build.py] Building application: {app}")
 
-    with open(linker, 'r') as f:
-        for line in f.readlines():
-            lines_before.append(line)
-            line = line.replace(
-                hex(base_address),
-                hex(base_address + step * app_id)
-            )
-            lines.append(line)
-
-    with open(linker, 'w+') as f:
-        f.writelines(lines)
-
-    os.system('cargo build --bin %s --release' % app)
-
-    print(
-        '[build.py] application %s start with address %s'
-        % (app, hex(base_address + step * app_id))
+    subprocess.run(
+        ["cargo", "build", "--bin", app, "--release"],
+        check=True,
     )
-
-    with open(linker, 'w+') as f:
-        f.writelines(lines_before)
-
-    app_id = app_id + 1
-

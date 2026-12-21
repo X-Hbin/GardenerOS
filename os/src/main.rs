@@ -40,22 +40,17 @@ fn clear_bss() {
 pub fn rust_main() -> ! {
     clear_bss();
 
-    // 初始化内核堆
+    // Initialize memory management.
     mm::init();
 
     println!("[kernel] Hello, world!");
 
     trap::init();
 
-    loader::load_apps();
+    // Test kernel and application address spaces.
+    mm::memory_set_test();
 
-    // 开启时钟中断
-    trap::enable_timer_interrupt();
+    println!("[kernel] Experiment 6 Step 6 passed!");
 
-    // 设置第一次时钟中断
-    timer::set_next_trigger();
-
-    task::run_first_task();
-
-    panic!("Unreachable in rust_main!");
+    sbi::shutdown();
 }
