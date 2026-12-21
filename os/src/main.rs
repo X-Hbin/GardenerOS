@@ -42,6 +42,7 @@ pub fn rust_main() -> ! {
 
     // Initialize memory management.
     mm::init();
+    mm::remap_test();
 
     println!("[kernel] Hello, world!");
 

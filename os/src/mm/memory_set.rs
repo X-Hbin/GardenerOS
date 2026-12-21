@@ -1,3 +1,7 @@
+use alloc::sync::Arc;
+use lazy_static::*;
+use crate::sync::UPSafeCell;
+
 use super::{
     FrameTracker, PageTable, PageTableEntry, PTEFlags,
     PhysAddr, PhysPageNum, VirtAddr, VirtPageNum,
@@ -506,4 +510,59 @@ pub fn memory_set_test() {
     }
 
     println!("memory_set_test passed!");
+}
+
+lazy_static! {
+    pub static ref KERNEL_SPACE: Arc<UPSafeCell<MemorySet>> =
+        Arc::new(unsafe {
+            UPSafeCell::new(MemorySet::new_kernel())
+        });
+}
+
+pub fn remap_test() {
+    unsafe extern "C" {
+        fn stext();
+        fn etext();
+        fn srodata();
+        fn erodata();
+        fn sdata();
+        fn edata();
+    }
+
+    let kernel_space = KERNEL_SPACE.exclusive_access();
+
+    let mid_text: VirtAddr = (
+        (stext as *const () as usize
+            + etext as *const () as usize) / 2
+    ).into();
+
+    let mid_rodata: VirtAddr = (
+        (srodata as *const () as usize
+            + erodata as *const () as usize) / 2
+    ).into();
+
+    let mid_data: VirtAddr = (
+        (sdata as *const () as usize
+            + edata as *const () as usize) / 2
+    ).into();
+
+    assert_eq!(
+        kernel_space.page_table
+            .translate(mid_text.floor()).unwrap().writable(),
+        false
+    );
+
+    assert_eq!(
+        kernel_space.page_table
+            .translate(mid_rodata.floor()).unwrap().writable(),
+        false
+    );
+
+    assert_eq!(
+        kernel_space.page_table
+            .translate(mid_data.floor()).unwrap().executable(),
+        false
+    );
+
+    println!("remap_test passed!");
 }

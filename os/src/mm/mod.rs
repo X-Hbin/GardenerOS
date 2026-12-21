@@ -22,19 +22,23 @@ pub use page_table::{
     PTEFlags,
     PageTable,
     PageTableEntry,
+    translated_byte_buffer,
 };
 
 pub use memory_set::{
     MapPermission,
     MemorySet,
+    KERNEL_SPACE,
+    remap_test,
 };
 
 pub fn init() {
     heap_allocator::init_heap();
-    heap_allocator::heap_test();
 
     frame_allocator::init_frame_allocator();
-    frame_allocator::frame_allocator_test();
+
+    // 激活内核地址空间
+    KERNEL_SPACE.exclusive_access().activate();
 }
 
 pub fn memory_set_test() {
