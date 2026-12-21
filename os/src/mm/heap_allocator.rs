@@ -1,5 +1,5 @@
-use buddy_system_allocator::LockedHeap;
 use crate::config::KERNEL_HEAP_SIZE;
+use buddy_system_allocator::LockedHeap;
 
 #[global_allocator]
 static HEAP_ALLOCATOR: LockedHeap = LockedHeap::empty();
@@ -10,10 +10,7 @@ pub fn init_heap() {
     unsafe {
         HEAP_ALLOCATOR
             .lock()
-            .init(
-                core::ptr::addr_of!(HEAP_SPACE) as usize,
-                KERNEL_HEAP_SIZE,
-            );
+            .init(core::ptr::addr_of!(HEAP_SPACE) as usize, KERNEL_HEAP_SIZE);
     }
 }
 
@@ -32,16 +29,13 @@ pub fn heap_test() {
         fn ebss();
     }
 
-    let bss_range =
-        sbss as *const () as usize..ebss as *const () as usize;
+    let bss_range = sbss as *const () as usize..ebss as *const () as usize;
 
     // 测试 Box 动态内存分配
     let a = Box::new(5);
     assert_eq!(*a, 5);
 
-    assert!(
-        bss_range.contains(&(a.as_ref() as *const _ as usize))
-    );
+    assert!(bss_range.contains(&(a.as_ref() as *const _ as usize)));
 
     drop(a);
 
@@ -56,9 +50,7 @@ pub fn heap_test() {
         assert_eq!(v[i], i);
     }
 
-    assert!(
-        bss_range.contains(&(v.as_ptr() as usize))
-    );
+    assert!(bss_range.contains(&(v.as_ptr() as usize)));
 
     drop(v);
 

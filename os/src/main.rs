@@ -1,3 +1,4 @@
+
 #![no_std]
 #![no_main]
 #![feature(alloc_error_handler)]
@@ -33,25 +34,35 @@ fn clear_bss() {
     let sbss_ptr = sbss as *const () as usize;
     let ebss_ptr = ebss as *const () as usize;
 
-    (sbss_ptr..ebss_ptr).for_each(|a| unsafe { (a as *mut u8).write_volatile(0) });
+    (sbss_ptr..ebss_ptr)
+        .for_each(|a| unsafe { (a as *mut u8).write_volatile(0) });
 }
 
 #[unsafe(no_mangle)]
 pub fn rust_main() -> ! {
     clear_bss();
 
-    // Initialize memory management.
-    mm::init();
-    mm::remap_test();
-
     println!("[kernel] Hello, world!");
 
+    // Initialize memory management.
+    mm::init();
+
+    println!("[kernel] back to world!");
+
+    // Remap kernel address space.
+    mm::remap_test();
+
+    // Initialize trap handling.
     trap::init();
 
-    // Test kernel and application address spaces.
-    mm::memory_set_test();
+    // Enable timer interrupt.
+    trap::enable_timer_interrupt();
 
-    println!("[kernel] Experiment 6 Step 6 passed!");
+    // Set the first timer interrupt.
+    timer::set_next_trigger();
 
-    sbi::shutdown();
+    // Run the first application.
+    task::run_first_task();
+
+    panic!("Unreachable in rust_main!");
 }
