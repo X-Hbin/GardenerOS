@@ -7,7 +7,7 @@ pub use address::{PhysAddr, PhysPageNum, StepByOne, VPNRange, VirtAddr, VirtPage
 
 pub use frame_allocator::{FrameTracker, frame_alloc};
 
-pub use page_table::{PTEFlags, PageTableEntry};
+pub use page_table::{PTEFlags, PageTable, PageTableEntry};
 
 pub fn init() {
     heap_allocator::init_heap();

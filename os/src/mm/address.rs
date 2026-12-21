@@ -1,3 +1,4 @@
+use super::PageTableEntry;
 use crate::config::{PAGE_SIZE, PAGE_SIZE_BITS};
 use core::fmt::{self, Debug, Formatter};
 
@@ -192,6 +193,17 @@ impl PhysPageNum {
         let pa: PhysAddr = (*self).into();
 
         unsafe { &mut *(pa.0 as *mut T) }
+    }
+
+    pub fn get_pte_array(&self) -> &'static mut [PageTableEntry] {
+        let pa: PhysAddr = (*self).into();
+
+        unsafe {
+            core::slice::from_raw_parts_mut(
+                pa.0 as *mut PageTableEntry,
+                PAGE_SIZE / core::mem::size_of::<PageTableEntry>(),
+            )
+        }
     }
 }
 
