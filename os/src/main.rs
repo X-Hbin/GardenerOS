@@ -15,6 +15,7 @@ mod lang_items;
 mod loader;
 mod mm;
 mod sbi;
+mod sync;
 mod syscall;
 mod task;
 mod timer;
@@ -32,9 +33,7 @@ fn clear_bss() {
     let sbss_ptr = sbss as *const () as usize;
     let ebss_ptr = ebss as *const () as usize;
 
-    (sbss_ptr..ebss_ptr).for_each(|a| unsafe {
-        (a as *mut u8).write_volatile(0)
-    });
+    (sbss_ptr..ebss_ptr).for_each(|a| unsafe { (a as *mut u8).write_volatile(0) });
 }
 
 #[unsafe(no_mangle)]
