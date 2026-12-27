@@ -23,8 +23,8 @@ pub fn sys_read(
             loop {
                 c = console_getchar();
 
-                if c == 0 {
-                    // 暂停当前任务，切换到下一个任务
+                if c == 0 || c == usize::MAX {
+                    // 当前没有输入字符，暂停当前任务并切换
                     suspend_current_and_run_next();
                     continue;
                 } else {

@@ -23,6 +23,8 @@ pub use page_table::{
     PageTable,
     PageTableEntry,
     translated_byte_buffer,
+    translated_str,
+    translated_refmut,
 };
 
 pub use memory_set::{

@@ -9,6 +9,7 @@ use super::{
 
 use alloc::vec;
 use alloc::vec::Vec;
+use alloc::string::String;
 
 bitflags! {
     pub struct PTEFlags: u8 {
@@ -218,4 +219,65 @@ pub fn translated_byte_buffer(
     }
 
     buffers
+}
+
+// 将用户空间字符串转换为内核空间 String
+pub fn translated_str(
+    token: usize,
+    ptr: *const u8,
+) -> String {
+    let page_table = PageTable::from_token(token);
+
+    let mut string = String::new();
+    let mut current = ptr as usize;
+
+    loop {
+        let va = VirtAddr::from(current);
+        let vpn = va.floor();
+
+        let ppn = page_table
+            .translate(vpn)
+            .unwrap()
+            .ppn();
+
+        let ch = ppn.get_bytes_array()[va.page_offset()];
+
+        if ch == 0 {
+            break;
+        }
+
+        string.push(ch as char);
+        current += 1;
+    }
+
+    string
+}
+
+// 将用户空间指针转换为内核可以访问的可变引用
+pub fn translated_refmut<T>(
+    token: usize,
+    ptr: *mut T,
+) -> &'static mut T
+where
+    T: Sized,
+{
+    let page_table = PageTable::from_token(token);
+
+    let va = VirtAddr::from(ptr as usize);
+    let vpn = va.floor();
+
+    let ppn = page_table
+        .translate(vpn)
+        .unwrap()
+        .ppn();
+
+    let ptr = unsafe {
+        ppn.get_bytes_array()
+            .as_mut_ptr()
+            .add(va.page_offset()) as *mut T
+    };
+
+    unsafe {
+        &mut *ptr
+    }
 }
