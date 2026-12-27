@@ -1,18 +1,11 @@
-
 use crate::task::{
+    add_task, current_task, current_user_token, exit_current_and_run_next,
     suspend_current_and_run_next,
-    exit_current_and_run_next,
-    current_task,
-    current_user_token,
-    add_task,
 };
 
 use crate::timer::get_time_ms;
 
-use crate::mm::{
-    translated_str,
-    translated_refmut,
-};
+use crate::mm::{translated_refmut, translated_str};
 
 use crate::loader::get_app_data_by_name;
 
@@ -20,9 +13,12 @@ use alloc::sync::Arc;
 
 // 退出当前进程
 pub fn sys_exit(exit_code: i32) -> ! {
-    println!("[kernel] Application exited with code {}", exit_code);
-    exit_current_and_run_next();
-    panic!("Unreachable in sys_exit!");
+    println!(
+        "[kernel] Application exited with code {}",
+        exit_code
+    );
+
+    exit_current_and_run_next(exit_code);
 }
 
 // 主动让出 CPU
@@ -50,9 +46,7 @@ pub fn sys_fork() -> isize {
 
     // 修改子进程的 Trap Context
     // 子进程 fork 的返回值为 0
-    let trap_cx = new_task
-        .inner_exclusive_access()
-        .get_trap_cx();
+    let trap_cx = new_task.inner_exclusive_access().get_trap_cx();
 
     trap_cx.x[10] = 0;
 
@@ -82,34 +76,26 @@ pub fn sys_exec(path: *const u8) -> isize {
 }
 
 // 等待并回收子进程
-pub fn sys_waitpid(
-    pid: isize,
-    exit_code_ptr: *mut i32,
-) -> isize {
+pub fn sys_waitpid(pid: isize, exit_code_ptr: *mut i32) -> isize {
     let task = current_task().unwrap();
 
     // 获取当前进程控制块
     let mut inner = task.inner_exclusive_access();
 
     // 检查是否存在符合 PID 的子进程
-    if inner.children
+    if inner
+        .children
         .iter()
-        .find(|p| {
-            pid == -1 || pid as usize == p.getpid()
-        })
+        .find(|p| pid == -1 || pid as usize == p.getpid())
         .is_none()
     {
         return -1;
     }
 
     // 查找已经退出的子进程
-    let pair = inner.children
-        .iter()
-        .enumerate()
-        .find(|(_, p)| {
-            p.inner_exclusive_access().is_zombie()
-                && (pid == -1 || pid as usize == p.getpid())
-        });
+    let pair = inner.children.iter().enumerate().find(|(_, p)| {
+        p.inner_exclusive_access().is_zombie() && (pid == -1 || pid as usize == p.getpid())
+    });
 
     if let Some((idx, _)) = pair {
         // 从子进程列表中移除该进程
@@ -121,14 +107,10 @@ pub fn sys_waitpid(
         let found_pid = child.getpid();
 
         // 获取子进程退出码
-        let exit_code =
-            child.inner_exclusive_access().exit_code;
+        let exit_code = child.inner_exclusive_access().exit_code;
 
         // 将退出码写入用户空间
-        *translated_refmut(
-            inner.memory_set.token(),
-            exit_code_ptr,
-        ) = exit_code;
+        *translated_refmut(inner.memory_set.token(), exit_code_ptr) = exit_code;
 
         found_pid as isize
     } else {

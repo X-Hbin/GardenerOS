@@ -83,14 +83,15 @@ pub fn trap_handler() -> ! {
                 current_trap_cx().sepc
             );
 
-            exit_current_and_run_next();
+            exit_current_and_run_next(-2);
+            
         }
 
         // 用户程序执行非法指令
         Trap::Exception(Exception::IllegalInstruction) => {
             println!("[kernel] IllegalInstruction in application, core dumped.");
 
-            exit_current_and_run_next();
+            exit_current_and_run_next(-3);
         }
 
         // 时钟中断，实现时间片调度
