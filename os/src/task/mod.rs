@@ -1,18 +1,17 @@
-
 mod context;
 mod switch;
-pub use self::switch::__switch;
-
 mod task;
 mod pid;
 mod manager;
 mod processor;
 
 use alloc::sync::Arc;
+use lazy_static::*;
 
-use crate::loader::{get_num_app, get_app_data};
+use crate::loader::get_app_data_by_name;
 
 pub use self::context::TaskContext;
+pub use self::switch::__switch;
 
 pub use self::task::{
     TaskControlBlock,
@@ -39,18 +38,18 @@ pub use self::processor::{
     schedule,
 };
 
-/// 初始化并运行当前阶段的所有应用
-/// Step 8 将改为使用 initproc 初始化进程
-pub fn run_first_task() -> ! {
-    for i in 0..get_num_app() {
-        let task = Arc::new(
-            TaskControlBlock::new(get_app_data(i))
-        );
+/// 全局初始进程
+lazy_static! {
+    pub static ref INITPROC: Arc<TaskControlBlock> = Arc::new(
+        TaskControlBlock::new(
+            get_app_data_by_name("initproc").unwrap()
+        )
+    );
+}
 
-        add_task(task);
-    }
-
-    run_tasks();
+/// 将初始进程加入任务管理器
+pub fn add_initproc() {
+    add_task(INITPROC.clone());
 }
 
 /// 暂停当前进程并运行下一个进程

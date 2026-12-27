@@ -61,8 +61,11 @@ pub fn rust_main() -> ! {
     // Set the first timer interrupt.
     timer::set_next_trigger();
 
-    // Run the first application.
-    task::run_first_task();
+    // Initialize the initial process.
+    task::add_initproc();
+
+    // Run the process scheduler.
+    task::run_tasks();
 
     panic!("Unreachable in rust_main!");
 }
