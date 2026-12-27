@@ -15,19 +15,20 @@ fn insert_app_data() -> Result<()> {
 
     let mut apps: Vec<_> = read_dir("../user/src/bin")
         .unwrap()
-        .into_iter()
-        .map(|dir_entry| {
-            let mut name_with_ext =
-                dir_entry.unwrap().file_name().into_string().unwrap();
-            name_with_ext.drain(
-                name_with_ext.find('.').unwrap()..name_with_ext.len()
-            );
-            name_with_ext
+        .filter_map(|entry| {
+            let path = entry.ok()?.path();
+
+            if path.is_file() && path.extension()? == "rs" {
+                Some(path.file_stem()?.to_str()?.to_string())
+            } else {
+                None
+            }
         })
         .collect();
 
     apps.sort();
 
+    // 生成应用程序数量和 ELF 地址表
     writeln!(f, r#"
     .align 3
     .section .data
@@ -36,13 +37,29 @@ _num_app:
     .quad {}"#, apps.len())?;
 
     for i in 0..apps.len() {
-        writeln!(f, r#"    .quad app_{}_start"#, i)?;
+        writeln!(f, "    .quad app_{}_start", i)?;
     }
 
-    writeln!(f, r#"    .quad app_{}_end"#, apps.len() - 1)?;
+    writeln!(
+        f,
+        "    .quad app_{}_end",
+        apps.len() - 1
+    )?;
 
+    // 生成应用程序名称地址表
+    writeln!(f, r#"
+    .align 3
+    .global _app_names
+_app_names:"#)?;
+
+    for i in 0..apps.len() {
+        writeln!(f, "    .quad app_{}_name", i)?;
+    }
+
+    // 第一轮：连续嵌入所有应用程序 ELF 文件
     for (idx, app) in apps.iter().enumerate() {
         println!("app_{}: {}", idx, app);
+
         writeln!(f, r#"
     .section .data
     .global app_{0}_start
@@ -54,6 +71,16 @@ app_{0}_end:"#,
         )?;
     }
 
+    // 第二轮：统一生成应用程序名称字符串
+    for (idx, app) in apps.iter().enumerate() {
+        writeln!(f, r#"
+    .section .data
+    .global app_{0}_name
+app_{0}_name:
+    .string "{1}""#,
+            idx, app
+        )?;
+    }
+
     Ok(())
 }
-
