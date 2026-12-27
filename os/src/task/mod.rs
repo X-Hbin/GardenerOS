@@ -1,6 +1,7 @@
 mod context;
 mod switch;
 mod task;
+mod pid;
 
 use self::switch::__switch;
 use self::task::{TaskControlBlock, TaskStatus};
@@ -13,6 +14,11 @@ use alloc::vec::Vec;
 use lazy_static::*;
 
 pub use self::context::TaskContext;
+pub use self::pid::{
+    pid_alloc,
+    PidHandle,
+    KernelStack,
+};
 
 pub struct TaskManager {
     num_app: usize,

@@ -342,6 +342,63 @@ impl MemorySet {
             elf.header.pt2.entry_point() as usize,
         )
     }
+
+    pub fn from_existed_user(&self) -> Self {
+        // 创建新的用户地址空间
+        let mut memory_set = Self::new_bare();
+
+        // 映射 trampoline
+        memory_set.map_trampoline();
+
+        // 遍历父进程的所有内存区域
+        for area in self.areas.iter() {
+
+            // 在子进程中创建相同的虚拟地址区域
+            let new_area = MapArea::new(
+                area.vpn_range.get_start().into(),
+                area.vpn_range.get_end().into(),
+                area.map_type,
+                area.map_perm,
+            );
+
+            // 分配子进程自己的物理页面
+            memory_set.push(new_area, None);
+
+            // 逐页复制父进程的物理内存内容
+            for vpn in area.vpn_range {
+                let src_ppn = self
+                    .translate(vpn)
+                    .unwrap()
+                    .ppn();
+
+                let dst_ppn = memory_set
+                    .translate(vpn)
+                    .unwrap()
+                    .ppn();
+
+                // 将父进程页面的内容复制到子进程
+                dst_ppn.get_bytes_array()
+                    .copy_from_slice(src_ppn.get_bytes_array());
+            }
+        }
+
+        memory_set
+    }
+
+    /// Remove a memory area according to its starting virtual page number.
+    pub fn remove_area_with_start_vpn(
+        &mut self,
+        start_vpn: VirtPageNum,
+    ) {
+        if let Some(idx) = self.areas.iter().position(
+            |area| area.vpn_range.get_start() == start_vpn
+        ) {
+            let mut area = self.areas.remove(idx);
+
+            // Unmap all pages and release their physical frames.
+            area.unmap(&mut self.page_table);
+        }
+    }
 }
 
 impl MapArea {
